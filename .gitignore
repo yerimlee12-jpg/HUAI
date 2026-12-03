@@ -1,2 +1,19 @@
-# 감사결과 원문 파일은 저장소에 올리지 않아요
+# 감사결과 원문 파일은 저장소에 올리지 않아요 (이전 주제)
 원문/
+
+# 인수인계 기록은 각자 PC에만 저장 (실제 업무 내용이 들어갈 수 있음)
+data/sessions/
+
+# 비밀 정보
+.streamlit/secrets.toml
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+.DS_Store
