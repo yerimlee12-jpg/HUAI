@@ -240,3 +240,19 @@ def test_bot_ai_requires_valid_sources():
                                         "sources": ["출장비 정산:Z-9"], "task": "출장비 정산"}, ensure_ascii=False)
     r = ask("해외 출장은요?", tasks, fake_source)
     assert r.status == "unknown" and r.task == "출장비 정산"  # 근거 없는 답은 인정 안 함
+
+# ---------- 12/7 보강한 꼬리 질문 3종 ----------
+def test_follow_up_document_when_no_location():
+    # 자료 질문에 위치·이름 단서가 없으면 어디 있는지 다시 물어요
+    assert follow_up_reason("D-1", "따로 정리된 건 없고 그때그때 찾아서 써요") == "document"
+
+
+def test_follow_up_steps_when_location_but_no_procedure():
+    # 위치는 말했지만 어떻게 쓰는지(순서·처리)가 없으면 순서를 물어요
+    assert follow_up_reason("D-1", "공유폴더 > 총무 > 출장 양식 폴더에 2026년 양식이 있어요") == "steps"
+
+
+def test_follow_up_exception_only_when_no_action():
+    # '예외가 있다'고만 하면 대처 방법을 묻고, 대처까지 말하면 묻지 않아요
+    assert follow_up_reason("R-1", "영수증이 없는 예외 상황이 가끔 생기는데 그럴 땐 좀 곤란해요") == "exception"
+    assert follow_up_reason("R-1", "영수증이 없으면 사유서를 받아서 팀장 결재 후 첨부하면 돼요. 작년에 두 번 있었어요.") is None
