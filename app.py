@@ -20,11 +20,19 @@ st.set_page_config(page_title="전임자봇", page_icon="🧳", layout="wide")
 
 # .streamlit/secrets.toml 의 키를 환경 변수로
 try:
-    for k in ("LLM_PROVIDER", "LLM_MODEL", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OLLAMA_URL"):
+    for k in ("LLM_PROVIDER", "LLM_MODEL", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OLLAMA_URL",
+              "PUBLIC_DEMO", "AI_CALL_LIMIT"):
         if k in st.secrets and not os.environ.get(k):
             os.environ[k] = str(st.secrets[k])
 except Exception:
     pass
+
+# 공개 체험 모드 (링크로 배포할 때 켜요)
+# - 기록을 서버 디스크에 저장하지 않고, 방문자 각자의 브라우저 탭(session_state)에만 둬요.
+#   → 다른 방문자의 인터뷰 기록이 보이지 않아요.
+# - 방문자 한 명당 AI 호출 횟수를 제한해요. (API 비용 보호, 넘으면 AI 없이 동작)
+PUBLIC = os.environ.get("PUBLIC_DEMO", "").lower() in ("1", "true", "yes")
+AI_CALL_LIMIT = int(os.environ.get("AI_CALL_LIMIT", "20"))
 
 KIND_LABEL = {"base": "기본 질문", "follow": "꼬리 질문", "unanswered": "후임자가 궁금해한 질문", "closing": "마무리 질문"}
 STATUS_LABEL = {"answered": "✅ 답변", "unknown": "❔ 모름", "skipped": "⏭ 건너뛰기",
@@ -33,11 +41,26 @@ STATUS_LABEL = {"answered": "✅ 답변", "unknown": "❔ 모름", "skipped": "�
 
 def save():
     store.sync_unanswered(st.session_state.data)
-    store.save(st.session_state.name, st.session_state.data)
+    if PUBLIC:  # 공개 모드: 서버 디스크 대신 이 브라우저 탭 안에만 보관
+        st.session_state.setdefault("mine", {})[st.session_state.name] = st.session_state.data
+    else:
+        store.save(st.session_state.name, st.session_state.data)
+
+
+def ai_left() -> int:
+    return max(AI_CALL_LIMIT - st.session_state.get("ai_calls", 0), 0) if PUBLIC else 10**9
 
 
 def get_llm():
-    return llm_mod.get_llm() if llm_mod.available() else None
+    if not llm_mod.available() or ai_left() <= 0:
+        return None
+    call = llm_mod.get_llm()
+
+    def counted(prompt: str) -> str:
+        st.session_state.ai_calls = st.session_state.get("ai_calls", 0) + 1
+        return call(prompt)
+
+    return counted
 
 
 # ---------------- 사이드바: 기록 선택 ----------------
@@ -46,7 +69,8 @@ with st.sidebar:
     st.caption("떠나는 사람의 머릿속을 남기는 AI")
     st.divider()
 
-    sessions = store.list_sessions()
+    # 공개 모드: 내 탭에서 만든 기록 하나만 보여요 (다른 방문자 기록 목록 숨김)
+    sessions = list(st.session_state.get("mine", {})) if PUBLIC else store.list_sessions()
     # 새 기록을 만들거나 예시를 불러온 직후에는 선택 상자를 그 기록으로 옮겨요
     if goto := st.session_state.pop("_goto", None):
         st.session_state.session_choice = goto
@@ -73,15 +97,21 @@ with st.sidebar:
             st.rerun()
     elif choice != st.session_state.get("name"):
         st.session_state.name = choice
-        st.session_state.data = store.load(choice)
+        st.session_state.data = st.session_state.mine[choice] if PUBLIC else store.load(choice)
         st.session_state.pop("hand", None)
         st.rerun()
 
     st.divider()
     st.write("AI:", "✅ 연결됨" if llm_mod.available() else "⛔ 키 없음")
+    if PUBLIC and llm_mod.available():
+        st.caption(f"체험용 AI 사용 가능 횟수: {ai_left()} / {AI_CALL_LIMIT}")
     st.caption("AI가 없어도 인터뷰는 할 수 있어요. 인수인계서는 기본 방식으로, 전임자봇은 비슷한 기록 찾기로 동작해요.")
 
-st.warning(f"🔒 {Q.PRIVACY_NOTICE}  기록은 이 PC의 `data/sessions` 폴더에만 저장돼요.")
+if PUBLIC:
+    st.warning("🧪 공개 체험판이에요. 실제 회사 업무나 개인정보는 넣지 말고 **가상 예시**로 체험해 주세요. "
+               "입력한 내용은 서버에 저장되지 않고, 브라우저 탭을 닫으면 사라져요.")
+else:
+    st.warning(f"🔒 {Q.PRIVACY_NOTICE}  기록은 이 PC의 `data/sessions` 폴더에만 저장돼요.")
 
 if "data" not in st.session_state:
     st.title("🧳 전임자봇")
@@ -118,7 +148,8 @@ with tab_iv:
         iv = Interviewer(task, data["unanswered"])
 
         asked, total = iv.progress()
-        st.progress(min(asked / total, 1.0), text=f"질문 {asked} / {total}")
+        st.progress(min(asked / total, 1.0),
+                    text=f"질문 {asked}개 완료" if task.done else f"질문 {asked} / {total}")
 
         if msg := st.session_state.pop("flash", None):
             st.success(msg)
