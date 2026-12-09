@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전임자봇 인스타툰 1탄 — 인수인계서 한 장 받고 망한 썰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; background: #e9e6df; }
+  body.single { background: #FFF8EC; overflow: hidden; }
+  svg.slide { display: block; width: 1080px; height: 1350px; margin: 0 auto 40px; background: #FFF8EC; }
+  body.single svg.slide { margin: 0; }
+  svg text { font-family: 'Gaegu', 'Malgun Gothic', sans-serif; letter-spacing: -0.06em; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+/* ───────── 기본 도구 ───────── */
+const INK = '#2b2b2b', ACC = '#E8772E', ACC_L = '#FFE3C2', HI = '#FFD58A', GREY = '#8a857c';
+/* 컬러 팔레트 */
+const SKIN = '#FFE4D2', CHEEK = '#FF9E9E', J_HAIR = '#B7774E', J_EYE = '#7A4A30', J_TOP = '#8EC1EA',
+      S_HAIR = '#4B4560', S_TOP = '#A9CE9A', MOUTH = '#E86F67', TONGUE = '#FFB0A8',
+      BG = '#FFF8EC', MINT = '#E6F3EC', LEMON = '#FFF3C9', PINK = '#FFE1DC', LAV = '#EFEAFB', SKY = '#E3EEFA', NIGHT = '#2F3B63',
+      SUIT = '#F6A15B', MUG = '#E76F51', BOXC = '#DDAA6E', LEAF = '#7CB879', BABY = '#F9C9D4', PHONE = '#3E3D4F', WOOD = '#D9B48A', MSG = '#FFF0A8';
+let SW = 5.5;                 // 현재 선 굵기(캐릭터 크기에 따라 바뀜)
+let UID = 0;
+const st = () => `stroke="${INK}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round"`;
+const P = (d, fill = 'none', extra = '') => `<path d="${d}" fill="${fill}" ${st()} ${extra}/>`;
+const C = (cx, cy, r, fill = 'none', extra = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${st()} ${extra}/>`;
+const R = (x, y, w, h, rx = 0, fill = 'none', extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}" ${st()} ${extra}/>`;
+const pencil = s => `<g filter="url(#pencil)">${s}</g>`;
+const G = (x, y, s, inner, flip = false, rot = 0) =>
+  `<g transform="translate(${x},${y}) rotate(${rot}) scale(${flip ? -s : s},${s})">${inner}</g>`;
+function withScale(s, fn) { const old = SW; SW = 5.5 * Math.pow(s, 0.35) / s; const r = fn(); SW = old; return r; }
+
+function T(x, y, lines, fs, o = {}) {
+  const { anchor = 'middle', weight = 700, fill = INK, lh = 1.22, maxw = 0, rot = 0 } = o;
+  lines = Array.isArray(lines) ? lines : [lines];
+  const y0 = y - (lines.length - 1) * fs * lh / 2;
+  let s = `<text x="${x}" y="${y0}" font-size="${fs}" font-weight="${weight}" text-anchor="${anchor}" fill="${fill}"
+    dominant-baseline="central" ${maxw ? `data-maxw="${maxw}"` : ''} ${rot ? `transform="rotate(${rot} ${x} ${y})"` : ''}>`;
+  lines.forEach((l, i) => { s += `<tspan x="${x}" ${i ? `dy="${lh}em"` : ''}>${l}</tspan>`; });
+  return s + '</text>';
+}
+function hilite(x, y, w, h, color = HI) {
+  return pencil(`<path d="M${x},${y + h * .15} L${x + w},${y} L${x + w - 6},${y + h} L${x + 4},${y + h * .9} Z" fill="${color}" opacity=".85"/>`);
+}
+function spiral(cx, cy, Rr) {
+  let d = ''; const n = 70, turns = 3;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = t * turns * 2 * Math.PI, r = Rr * t;
+    d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1);
+  }
+  return d;
+}
+function burst(cx, cy, r1, r2, n, w = 4) {
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 2 * Math.PI + (i % 2) * .05, rr = r1 + (i % 3) * 18;
+    s += `<line x1="${cx + rr * Math.cos(a)}" y1="${cy + rr * Math.sin(a)}" x2="${cx + r2 * Math.cos(a)}" y2="${cy + r2 * Math.sin(a)}" stroke="${INK}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  return pencil(s);
+}
+const sweat = (x, y, s = 1) => pencil(G(x, y, s, withScale(s, () => P('M0,0 C-12,18 -14,32 0,34 C14,32 12,18 0,0Z', '#fff'))));
+const marks = (x, y, rot = 0, s = 1) => pencil(G(x, y, s, withScale(s, () => P('M0,0 L-14,-26 M18,-4 L16,-34 M34,4 L46,-20')), false, rot));
+const sparkle = (x, y, s = 1) => pencil(G(x, y, s, withScale(s, () => P('M0,-26 Q3,-3 26,0 Q3,3 0,26 Q-3,3 -26,0 Q-3,-3 0,-26Z', '#fff'))));
+const heart = (x, y, s = 1) => pencil(G(x, y, s, withScale(s, () => P('M0,10 C-30,-12 -18,-34 0,-18 C18,-34 30,-12 0,10Z', ACC_L))));
+
+/* ───────── 몸(공통) ───────── */
+function body(pose, wide = 0, top = J_TOP) {
+  let h = '';
+  const sx = 66 + wide;
+  h += `<path d="M-28,103 C-52,108 -${sx - 2},125 -${sx + 2},150 C-${sx + 6},180 -${sx + 6},212 -${sx + 4},250 L${sx + 4},250 C${sx + 6},212 ${sx + 6},180 ${sx + 2},150 C${sx - 2},125 52,108 28,103Z" fill="${top}"/>`;
+  // 어깨·몸통
+  h += P(`M-28,103 C-52,108 -${sx - 2},125 -${sx + 2},150 C-${sx + 6},180 -${sx + 6},212 -${sx + 4},250`);
+  h += P(`M28,103 C52,108 ${sx - 2},125 ${sx + 2},150 C${sx + 6},180 ${sx + 6},212 ${sx + 4},250`);
+  const L = {
+    down: `M-${sx - 2},128 C-${sx + 18},160 -${sx + 26},195 -${sx + 20},228`,
+    wave: `M-${sx - 2},124 C-${sx + 30},114 -${sx + 52},98 -${sx + 62},76 M-${sx + 62},76 C-${sx + 86},70 -${sx + 84},42 -${sx + 62},46 C-${sx + 50},50 -${sx + 52},62 -${sx + 60},66`,
+    hold: `M-${sx - 2},128 C-${sx + 14},160 -${sx - 4},186 -40,190`,
+    box: `M-${sx - 2},128 C-${sx + 28},160 -${sx + 46},188 -${sx + 42},205`,
+    point: `M-${sx - 2},128 C-${sx + 18},160 -${sx + 26},195 -${sx + 20},228`,
+    baby: `M-${sx - 2},128 C-${sx + 24},170 -${sx},205 -10,208`,
+    cradle: `M-${sx - 2},128 C-${sx + 24},170 -${sx},205 -10,208`,
+    cheer: `M-${sx - 2},124 C-${sx + 30},114 -${sx + 52},98 -${sx + 62},76 M-${sx + 62},76 C-${sx + 86},70 -${sx + 84},42 -${sx + 62},46 C-${sx + 50},50 -${sx + 52},62 -${sx + 60},66`,
+  };
+  const Rt = {
+    down: `M${sx - 2},128 C${sx + 18},160 ${sx + 26},195 ${sx + 20},228`,
+    wave: `M${sx - 2},128 C${sx + 28},142 ${sx + 36},158 ${sx + 30},176 L${sx + 12},180`,
+    hold: `M${sx - 2},128 C${sx + 14},160 ${sx - 4},186 40,190`,
+    box: `M${sx - 2},128 C${sx + 28},160 ${sx + 46},188 ${sx + 42},205`,
+    point: `M${sx - 2},124 C${sx + 24},100 ${sx + 48},62 ${sx + 62},22`,
+    baby: `M${sx - 2},128 C${sx + 30},150 ${sx + 46},160 ${sx + 56},148`,
+    cradle: `M${sx - 2},128 C${sx + 20},170 ${sx},200 30,206`,
+    cheer: `M${sx - 2},124 C${sx + 30},114 ${sx + 52},98 ${sx + 62},76 M${sx + 62},76 C${sx + 86},70 ${sx + 84},42 ${sx + 62},46 C${sx + 50},50 ${sx + 52},62 ${sx + 60},66`,
+  };
+  h += P(L[pose] || L.down) + P(Rt[pose] || Rt.down);
+  if (pose === 'hold') h += C(-34, 190, 13, SKIN) + C(34, 190, 13, SKIN);
+  if (pose === 'point') h += C(sx + 64, 16, 13, SKIN) + P(`M${sx + 66},4 L${sx + 74},-22`);
+  if (pose === 'baby') h += C(sx + 58, 146, 13, SKIN);
+  return h;
+}
+
+/* ───────── 후임자(나): 똥머리 포니테일 + 빗금 왕눈 ───────── */
+function jEye(cx, cy, type) {
+  const r = 33;
+  switch (type) {
+    case 'swirl': return C(cx, cy, r, '#fff') + P(spiral(cx, cy, 25));
+    case 'happy': return P(`M${cx - 22},${cy + 8} Q${cx},${cy - 18} ${cx + 22},${cy + 8}`);
+    case 'dot':   return C(cx, cy, r, '#fff') + `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}"/>`;
+    case 'tear':  return jEye(cx, cy, 'hatch') + P(`M${cx - 8},${cy + 36} C${cx - 14},${cy + 52} ${cx - 10},${cy + 64} ${cx - 2},${cy + 62} C${cx + 6},${cy + 60} ${cx + 4},${cy + 48} ${cx - 8},${cy + 36}Z`, '#fff');
+    case 'shine': return C(cx, cy, r, '#fff') + `<circle cx="${cx}" cy="${cy}" r="25" fill="${J_EYE}"/><circle cx="${cx}" cy="${cy}" r="25" fill="url(#hatch)"/>` +
+                         `<circle cx="${cx - 9}" cy="${cy - 10}" r="8" fill="#fff"/><circle cx="${cx + 10}" cy="${cy + 9}" r="4" fill="#fff"/>`;
+    default:      return C(cx, cy, r, '#fff') + `<circle cx="${cx}" cy="${cy}" r="25" fill="${J_EYE}"/><circle cx="${cx}" cy="${cy}" r="25" fill="url(#hatch)"/>` +
+                         `<circle cx="${cx - 9}" cy="${cy - 10}" r="7" fill="#fff"/>`;
+  }
+}
+function mouth(type, y = 70) {
+  switch (type) {
+    case 'flat':  return P(`M-12,${y} L12,${y}`);
+    case 'wavy':  return P(`M-22,${y + 2} Q-14,${y - 6} -7,${y + 2} Q0,${y + 10} 7,${y + 2} Q14,${y - 6} 22,${y + 2}`);
+    case 'o':     return `<ellipse cx="0" cy="${y + 4}" rx="10" ry="13" fill="${MOUTH}" ${st()}/>`;
+    case 'smile': return P(`M-15,${y - 4} Q0,${y + 12} 15,${y - 4}`);
+    case 'cat':   return P(`M-15,${y} Q-7,${y + 7} 0,${y} Q7,${y + 7} 15,${y}`);
+    case 'sad':   return P(`M-13,${y + 8} Q0,${y - 4} 13,${y + 8}`);
+    case 'scream':return P(`M-18,${y - 6} Q0,${y - 10} 18,${y - 6} Q20,${y + 26} 0,${y + 26} Q-20,${y + 26} -18,${y - 6}Z`, '#8E2F2F');
+    default:      return P(`M-14,${y - 8} Q0,${y - 12} 14,${y - 8} Q12,${y + 14} 0,${y + 14} Q-12,${y + 14} -14,${y - 8}Z`, MOUTH) + `<path d="M-8,${y + 10} Q0,${y + 2} 8,${y + 10}" fill="${TONGUE}"/>`;
+  }
+}
+const cheeks = () => `<ellipse cx="-66" cy="62" rx="20" ry="11" fill="${CHEEK}" opacity=".45"/><ellipse cx="66" cy="62" rx="20" ry="11" fill="${CHEEK}" opacity=".45"/>`;
+const blush = () => P('M-78,62 l8,-10 M-66,64 l8,-10 M-54,66 l8,-10 M54,66 l8,-10 M66,64 l8,-10 M78,62 l8,-10', 'none');
+
+function junior(o) {
+  const { x, y, s = 1, eyes = 'hatch', m = 'open', pose = 'down', flip = false, bl = false, extra = '', noBody = false, rot = 0 } = o;
+  return pencil(G(x, y, s, withScale(s, () => {
+    let h = noBody ? '' : body(pose);
+    h += P('M42,-96 C82,-128 128,-108 120,-62 L136,-54 L114,-50 L124,-32 L102,-40 L100,-22 C90,-50 70,-80 42,-96Z', J_HAIR);       // 포니테일
+    h += `<path d="M-100,30 C-110,-66 -55,-110 0,-110 C55,-110 110,-66 100,30Z" fill="${J_HAIR}"/>`;
+    h += P('M-100,18 C-110,-66 -55,-110 0,-110 C55,-110 110,-66 100,18');                                      // 머리 윗선
+    h += P('M-100,18 C-101,40 -97,54 -92,62') + P('M100,18 C101,40 97,54 92,62');
+    h += P('M-95,28 C-123,22 -127,72 -90,70', SKIN) + P('M95,28 C123,22 127,72 90,70', SKIN);              // 귀
+    h += `<path d="M-98,24 L-92,2 L-72,-4 L-52,-14 L-30,-8 L-22,-30 L-14,-6 L4,-16 L16,-10 L40,-18 L62,-4 L92,2 L98,24 C104,82 50,102 0,102 C-50,102 -104,82 -98,24Z" fill="${SKIN}"/>`;
+    h += P('M-88,58 C-78,92 -40,102 0,102 C40,102 78,92 88,58');                                                // 볼·턱
+    h += P('M-70,-82 C-80,-52 -78,-22 -72,-4') + P('M-30,-96 C-40,-62 -38,-32 -30,-8 L-22,-30 L-14,-6') +
+         P('M12,-98 C6,-62 9,-36 16,-10') + P('M52,-86 C64,-56 66,-26 62,-4');                                   // 앞머리
+    h += jEye(-38, 30, eyes) + jEye(38, 30, eyes);
+    h += cheeks() + mouth(m, 74);
+    if (bl) h += blush();
+    return h + extra;
+  }), flip, rot));
+}
+
+/* ───────── 전임자 선배: 단발 + 반쯤 감은 눈 + 셔츠 깃 ───────── */
+function sEye(cx, cy, type) {
+  const r = 33, ch = Math.sqrt(r * r - 36).toFixed(1);
+  const lid = `M${cx - ch},${cy - 6} L${+cx + +ch},${cy - 6} A${r},${r} 0 1 1 ${cx - ch},${cy - 6}Z`;
+  const base = C(cx, cy, r, '#fff');
+  switch (type) {
+    case 'happy':  return P(`M${cx - 22},${cy + 8} Q${cx},${cy - 18} ${cx + 22},${cy + 8}`);
+    case 'closed': return P(`M${cx - 22},${cy} Q${cx},${cy + 16} ${cx + 22},${cy}`);
+    case 'tired':  return `<path d="M${cx - 28},${cy + 44} Q${cx},${cy + 58} ${cx + 28},${cy + 44}" fill="none" stroke="#9C8BB5" stroke-width="7" stroke-linecap="round" opacity=".7"/>` +
+                          C(cx, cy, r, '#F2D3C0') + `<path d="M${cx - 30.8},${cy + 12} L${cx + 30.8},${cy + 12} A${r},${r} 0 0 1 ${cx - 30.8},${cy + 12}Z" fill="${INK}"/>` +
+                          C(cx, cy, r) + P(`M${cx - 34},${cy + 12} L${cx + 34},${cy + 12}`);
+    case 'wide':   return base + `<circle cx="${cx}" cy="${cy + 4}" r="20" fill="${INK}"/><circle cx="${cx - 6}" cy="${cy - 3}" r="6" fill="#fff"/>`;
+    default:       return base + `<path d="${lid}" fill="${INK}"/>` + P(`M${cx - 34},${cy - 6} L${cx + 34},${cy - 6}`) +
+                          `<path d="M${cx - 12},${cy + 14} l18,-10" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+  }
+}
+function senior(o) {
+  const { x, y, s = 1, eyes = 'lid', m = 'cat', pose = 'down', flip = false, bl = false, extra = '', front = '', rot = 0, noBody = false } = o;
+  return pencil(G(x, y, s, withScale(s, () => {
+    let h = noBody ? '' : body(pose, 6, S_TOP);
+    h += P('M-30,106 L-10,130 L0,112 L10,130 L30,106', '#fff') + P('M-5,118 L5,118');                     // 셔츠 깃
+    h += `<path d="M-112,70 C-125,-55 -60,-112 0,-112 C60,-112 125,-55 112,70 L104,108 L88,92 L60,104 L0,110 L-60,104 L-88,92 L-104,108Z" fill="${S_HAIR}"/>`;
+    h += P('M-112,70 C-125,-55 -60,-112 0,-112 C60,-112 125,-55 112,70');                                     // 단발 윗선
+    h += P('M-112,70 L-118,96 L-102,86 L-104,110 L-88,94') + P('M112,70 L118,96 L102,86 L104,110 L88,94');      // 삐죽한 끝
+    h += P('M-90,-10 C-100,30 -98,66 -88,94') + P('M90,-10 C100,30 98,66 88,94');
+    h += `<path d="M-90,-6 L-62,-2 L-45,-28 L-22,4 L-8,-22 L15,-6 L30,-30 L56,-6 L90,-6 C97,40 94,70 86,64 C74,98 36,108 0,108 C-36,108 -74,98 -86,64 C-94,70 -97,40 -90,-6Z" fill="${SKIN}"/>`;
+    h += P('M-92,38 C-116,34 -116,78 -86,74', SKIN) + P('M92,38 C116,34 116,78 86,74', SKIN);                // 귀
+    h += P('M-84,56 C-74,96 -36,108 0,108 C36,108 74,96 84,56');
+    h += P('M-4,-110 C-30,-80 -54,-42 -62,-2') + P('M-4,-110 C22,-80 46,-42 56,-6') +
+         P('M-26,-72 C-31,-42 -29,-18 -22,4') + P('M6,-64 L2,-22 L11,-38 L15,-6') + P('M30,-70 L36,-30');           // 앞머리
+    h += sEye(-42, 40, eyes) + sEye(42, 40, eyes);
+    h += `<g transform="translate(0,14)">${cheeks()}</g>` + mouth(m, 82);
+    if (bl) h += `<g transform="translate(0,10)">${blush()}</g>`;
+    return h + front + extra;
+  }), flip, rot));
+}
+
+/* ───────── 소품 ───────── */
+function mascot(x, y, s = 1, o = {}) {           // 전임자봇: 표정 있는 여행가방
+  return pencil(G(x, y, s, withScale(s, () => {
+    let h = P('M-30,-55 V-78 Q-30,-90 -18,-90 H18 Q30,-90 30,-78 V-55', 'none');
+    h += R(-82, -56, 164, 124, 24, SUIT);
+    h += P('M-56,-56 V68') + P('M56,-56 V68');
+    h += P('M-60,68 L-62,84 M60,68 L62,84');
+    h += C(-26, 2, 17, '#fff') + `<circle cx="-26" cy="2" r="12" fill="url(#hatch)"/><circle cx="-31" cy="-3" r="4" fill="#fff"/>`;
+    h += C(26, 2, 17, '#fff') + `<circle cx="26" cy="2" r="12" fill="url(#hatch)"/><circle cx="21" cy="-3" r="4" fill="#fff"/>`;
+    h += P('M-10,32 Q0,44 10,32');
+    if (o.arms) h += P('M-82,10 C-104,0 -112,-16 -116,-34') + P('M82,10 C104,0 112,-16 116,-34');
+    return h;
+  })));
+}
+function paper(x, y, w, h, rot, inner = '') {
+  return `<g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">` +
+    pencil(R(x, y, w, h, 6, '#fff') + P(`M${x + w - 46},${y} L${x + w},${y + 46}`) ) + inner + '</g>';
+}
+function phoneFrame(x, y, w, h) {
+  return pencil(R(x, y, w, h, 46, PHONE) + R(x + 22, y + 70, w - 44, h - 130, 14, '#F4F7FB') +
+    `<path d="M${x + w / 2 - 40},${y + 36} L${x + w / 2 + 40},${y + 36}" stroke="#8b8aa0" stroke-width="6" stroke-linecap="round"/>` + C(x + w / 2, y + h - 32, 14, '#5a596e'));
+}
+function smallPhone(x, y, s, label = '', rot = 0) {
+  return pencil(G(x, y, s, withScale(s, () => R(-45, -78, 90, 156, 16, PHONE) + R(-34, -60, 68, 112, 6, '#DDEBFA')), false, rot)) +
+    (label ? T(x, y - 4 * s, label, 22 * s, { rot }) : '');
+}
+function cup(x, y, s = 1, cracked = false) {
+  return pencil(G(x, y, s, withScale(s, () => {
+    let h = P('M-40,-48 L-33,40 Q0,52 33,40 L40,-48Z', MUG) + P('M40,-30 C70,-30 70,20 37,16');
+    h += `<ellipse cx="0" cy="-48" rx="40" ry="9" fill="#7A4B32" ${st()}/>`;
+    if (cracked) h += P('M-14,-40 L-2,-14 L-16,6 L0,30') + P('M-60,-70 L-48,-82 L-40,-66Z', MUG) + P('M58,-82 L72,-74 L60,-62Z', MUG);
+    else h += P('M-12,-70 C-20,-84 -4,-92 -12,-108') + P('M12,-70 C4,-84 20,-92 12,-108');
+    return h;
+  })));
+}
+function baby(x, y, s = 1) {
+  return pencil(G(x, y, s, withScale(s, () =>
+    P('M-62,30 C-70,80 -20,100 30,92 C80,84 86,40 58,24 Z', BABY) + P('M-30,40 L20,70 M0,30 L40,56') +
+    C(0, 0, 40, SKIN) + `<ellipse cx="-22" cy="14" rx="9" ry="5" fill="${CHEEK}" opacity=".5"/><ellipse cx="26" cy="14" rx="9" ry="5" fill="${CHEEK}" opacity=".5"/>` + P('M-6,-40 C-2,-52 12,-52 10,-42') +
+    P('M-20,2 Q-12,8 -4,2') + P('M6,2 Q14,8 22,2') + P('M-2,18 Q2,22 6,18'))));
+}
+function cloud(x, y, s = 1) {
+  return pencil(G(x, y, s, withScale(s, () =>
+    `<path d="M-150,30 C-190,30 -190,-30 -140,-34 C-140,-90 -60,-100 -40,-60 C-20,-110 70,-110 76,-50 C130,-80 180,-30 150,20 C170,60 120,70 100,46 C80,76 -10,76 -30,48 C-60,76 -130,70 -150,30Z" fill="#9AA4B5" ${st()}/>` +
+    P('M-40,70 L-62,120 L-34,116 L-56,170 L-20,108 L-48,112 L-30,70Z', '#FFD447') + P('M60,70 L48,104 M100,66 L90,96 M-110,62 L-120,92'))));
+}
+function box(x, y, s = 1) {
+  return pencil(G(x, y, s, withScale(s, () =>
+    P('M-30,-60 C-40,-100 -70,-110 -80,-96 C-60,-90 -44,-74 -40,-58', LEAF) + P('M10,-58 C20,-110 60,-110 64,-92 C40,-90 26,-74 22,-58', LEAF) +
+    R(-110, -60, 220, 140, 6, BOXC) + P('M-110,-60 L-130,-90 L-20,-90 L0,-60Z', '#E8BE86') + P('M110,-60 L130,-90 L20,-90 L0,-60Z', '#E8BE86') + P('M-60,0 L60,0'))));
+}
+function laptop(x, y, s = 1) {
+  return pencil(G(x, y, s, withScale(s, () =>
+    P('M-90,0 L-74,-120 L74,-120 L90,0Z', '#fff') + P('M-130,0 L130,0 L120,16 L-120,16Z', '#fff') + P('M-30,-70 L30,-70 M-30,-50 L14,-50'))));
+}
+
+/* 말풍선 */
+function bubblePath(x, y, w, h, tx, ty) {
+  const r = Math.min(40, h / 2 - 4), bw = 22;
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  let side = null;
+  if (tx != null) side = ty > y + h ? 'b' : ty < y ? 't' : tx > x + w ? 'r' : 'l';
+  const bx = tx != null ? cl(tx, x + r + bw + 4, x + w - r - bw - 4) : 0;
+  const by = ty != null ? cl(ty, y + r + bw + 4, y + h - r - bw - 4) : 0;
+  let d = `M${x + r},${y} `;
+  if (side === 't') d += `L${bx - bw},${y} L${tx},${ty} L${bx + bw},${y} `;
+  d += `L${x + w - r},${y} A${r},${r} 0 0 1 ${x + w},${y + r} `;
+  if (side === 'r') d += `L${x + w},${by - bw} L${tx},${ty} L${x + w},${by + bw} `;
+  d += `L${x + w},${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} `;
+  if (side === 'b') d += `L${bx + bw},${y + h} L${tx},${ty} L${bx - bw},${y + h} `;
+  d += `L${x + r},${y + h} A${r},${r} 0 0 1 ${x},${y + h - r} `;
+  if (side === 'l') d += `L${x},${by + bw} L${tx},${ty} L${x},${by - bw} `;
+  d += `L${x},${y + r} A${r},${r} 0 0 1 ${x + r},${y} Z`;
+  return d;
+}
+function bubble(x, y, w, h, tx, ty, lines, fs, o = {}) {
+  return pencil(P(bubblePath(x, y, w, h, tx, ty), o.fill || '#fff')) +
+    T(x + w / 2, y + h / 2, lines, fs, { maxw: w - 48, weight: o.weight ?? 700, fill: o.color || INK });
+}
+function think(cx, cy, rx, ry, tx, ty, lines, fs) {
+  const dx = tx - cx, dy = ty - cy;
+  return pencil(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fff" ${st()}/>` +
+    C(cx + dx * .72, cy + dy * .72, 16, '#fff') + C(cx + dx * .9, cy + dy * .9, 9, '#fff')) +
+    T(cx, cy, lines, fs, { maxw: rx * 1.6 });
+}
+function panel(x, y, w, h, inner, bg = '#FFFDF7') {
+  const id = 'cp' + (++UID);
+  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${bg}"/>` +
+    `<g clip-path="url(#${id})">${inner}</g>` + pencil(R(x, y, w, h, 4));
+}
+const footer = n => T(1030, 1318, `${n} / 10`, 28, { anchor: 'end', weight: 400, fill: GREY }) +
+                    T(50, 1318, '🧳 전임자봇', 28, { anchor: 'start', weight: 700, fill: GREY });
+
+/* ───────── 10장 ───────── */
+const slides = [];
+
+/* 1. 표지 */
+slides.push(() =>
+  T(540, 190, '인수인계서 한 장 받고', 84) +
+  hilite(300, 262, 480, 110) +
+  T(540, 318, '망한 썰 🧳', 132) +
+  cloud(560, 520, 1) + marks(800, 640, 30) + marks(270, 660, -40, .9) +
+  junior({ x: 540, y: 830, s: 1.45, eyes: 'shine', m: 'open', pose: 'hold', bl: true }) +
+  paper(430, 1000, 220, 250, -4,
+    T(540, 1050, '인수인계서', 40) + `<line x1="465" y1="1078" x2="615" y2="1078" stroke="${INK}" stroke-width="3"/>` +
+    T(540, 1120, '매월 말 처리.', 30, { weight: 400 }) + T(540, 1195, '(끝)', 26, { weight: 400, fill: GREY })) +
+  T(540, 1300, '※ 실화 기반 아님. 근데 왜 다들 겪어 봤죠?', 34, { weight: 400, fill: GREY }));
+
+/* 2. 평화로운 인수인계 */
+slides.push(() =>
+  panel(50, 50, 980, 640,
+    burst(800, 330, 230, 520, 0) +
+    senior({ x: 770, y: 330, s: 1.1, eyes: 'happy', m: 'smile', pose: 'box', bl: true }) + box(770, 560, 1.05) +
+    P('M950,250 L1010,250 M940,300 L1000,300 M955,350 L1015,350') +
+    bubble(80, 90, 520, 230, 650, 300, ['다 적어 놨어~', '모르는 거 있으면', '언제든 연락해!'], 52) +
+    T(330, 560, '(육아휴직 D-0)', 40, { weight: 400, fill: GREY }), MINT) +
+  paper(90, 740, 600, 520, -3,
+    T(390, 810, '📄 인수인계서', 56) + `<line x1="200" y1="850" x2="580" y2="850" stroke="${INK}" stroke-width="4"/>` +
+    T(140, 915, '• 출장비 정산: 매월 말 처리', 42, { anchor: 'start' }) +
+    [990, 1050, 1110, 1170].map(yy => `<line x1="140" y1="${yy}" x2="640" y2="${yy}" stroke="#ddd8cc" stroke-width="3"/>`).join('') +
+    T(390, 1060, '(진짜 이게 다임)', 38, { weight: 400, fill: GREY })) +
+  think(870, 830, 175, 80, 880, 990, ['오… 생각보다', '쉬운데?'], 44) +
+  junior({ x: 890, y: 1100, s: .85, eyes: 'shine', m: 'smile', pose: 'down', bl: true }) +
+  footer(2));
+
+/* 3. 12월 20일 */
+slides.push(() =>
+  hilite(50, 50, 330, 80) + T(215, 92, '📅 12월 20일', 56) + T(400, 92, '(평화로움)', 38, { anchor: 'start', weight: 400, fill: GREY }) +
+  panel(50, 160, 980, 540,
+    junior({ x: 300, y: 430, s: 1, eyes: 'happy', m: 'smile', pose: 'hold', bl: true }) + cup(300, 560, .8) +
+    T(150, 300, '~♪', 52) +
+    pencil(R(40, 630, 1000, 120, 0, WOOD)) +
+    smallPhone(810, 560, 1, '', -8) + marks(760, 470, -30, .8) + marks(870, 470, 30, .8) +
+    bubble(470, 190, 540, 210, 800, 480, ['12월은 회계 마감 때문에', '18일까지였는데요…?'], 44) +
+    T(500, 180, '📞 회계팀', 30, { anchor: 'start', weight: 400, fill: GREY }) +
+    T(540, 680, '(띠리리링)', 36, { weight: 400, fill: '#6b4f33' }), LEMON) +
+  panel(50, 730, 980, 560,
+    burst(500, 1030, 300, 700, 44, 5) +
+    junior({ x: 500, y: 1050, s: 1.55, eyes: 'dot', m: 'scream', pose: 'down' }) +
+    sweat(300, 900, 1.3) + sweat(700, 930, 1) + sweat(330, 1110, .9) +
+    cup(860, 1170, 1.1, true) + T(860, 1050, '쨍그랑', 52, { rot: 8 }) +
+    T(170, 820, '18일…?', 60, { rot: -8, fill: '#C0392B' }), PINK) +
+  footer(3));
+
+/* 4. 선배에게 SOS */
+slides.push(() =>
+  phoneFrame(210, 40, 660, 1000) +
+  T(540, 155, '선배님 🌱', 40) + `<line x1="235" y1="190" x2="845" y2="190" stroke="#ddd8cc" stroke-width="3"/>` +
+  bubble(420, 230, 420, 150, null, null, ['선배님 ㅠㅠ', '12월은 마감이 다른가요?'], 38, { fill: MSG }) +
+  T(820, 400, '읽음', 26, { anchor: 'end', weight: 400, fill: GREY }) +
+  T(540, 480, '― 3시간 뒤 ―', 40, { fill: GREY }) +
+  senior({ x: 285, y: 575, s: .33 , eyes: 'lid', noBody: true, pose: 'down' }) +
+  bubble(340, 540, 470, 220, null, null, ['헉 맞다!!', '11월 말에 미리 공지해야 하는데', '그거 말 안 했나 ㅠㅠ'], 38) +
+  bubble(340, 778, 300, 80, null, null, '미안해 ㅠㅠㅠ', 38) +
+  bubble(560, 876, 270, 80, null, null, '(이미 늦음)', 36, { fill: MSG }) +
+  panel(50, 1080, 980, 210,
+    senior({ x: 250, y: 1190, s: .62, eyes: 'tired', m: 'flat', pose: 'baby', extra: '' }) +
+    baby(225, 1250, .5) + smallPhone(345, 1170, .55, '', 10) +
+    T(450, 1185, ['(그 시각 선배:', '아기 안고 한 손으로 답장 중)'], 40, { anchor: 'start', weight: 400 }), SKY) +
+  footer(4));
+
+/* 5. 연쇄 폭발 */
+function qPanel(x, y, q, a, face) {
+  return panel(x, y, 480, 520,
+    bubble(x + 30, y + 24, 420, 140, x + 230, y + 200, q, 40) +
+    junior({ x: x + 240, y: y + 300, s: .62, eyes: face[0], m: face[1], pose: 'down' }) +
+    sweat(x + 330, y + 230, .8) +
+    hilite(x + 20, y + 418, 440, 90, '#FFE9C9') + T(x + 240, y + 462, a, 36, { maxw: 430 }), LAV);
+}
+slides.push(() =>
+  T(540, 80, '그 후로도…', 56) +
+  qPanel(50, 130, ['영수증 사진으로', '받아도 돼요?'], ['→ 원본 스캔 필수였음 😇'], ['hatch', 'wavy']) +
+  qPanel(550, 130, ['출장 다녀오고', '안 올리는 사람은요?'], ['→ 메신저로 콕 찔러 주는', '관행이 있었음'], ['dot', 'flat']) +
+  qPanel(50, 670, ['이건 누구한테', '물어봐요?'], ['→ 그분도 이미 부서 이동 🚚'], ['tear', 'sad']) +
+  panel(550, 670, 480, 520,
+    T(790, 720, '(띠링 띠링 띠링)', 34, { weight: 400, fill: GREY }) +
+    junior({ x: 690, y: 930, s: .62, eyes: 'swirl', m: 'wavy', pose: 'down' }) +
+    smallPhone(900, 920, 1.25, '', 6) +
+    pencil(C(940, 830, 38, '#E5484D')) + T(940, 830, '99+', 32, { fill: '#fff' }) +
+    hilite(570, 1088, 440, 90, '#FFE9C9') + T(790, 1132, ['→ 선배한테 보낸 메시지 99+'], 36, { maxw: 430 }), LAV) +
+  T(540, 1250, '인수인계서에 없는 게 너무 많았다.', 54) +
+  footer(5));
+
+/* 6. 선배도 괴롭다 */
+slides.push(() =>
+  panel(50, 50, 980, 1000,
+    `<rect x="50" y="830" width="980" height="220" fill="#3A4877"/>` +
+    pencil(R(100, 110, 260, 260, 4, '#1F2847') + P('M230,110 L230,370 M100,240 L360,240') +
+      P('M300,160 C260,170 255,230 300,240 C270,245 240,200 260,170 C268,160 285,156 300,160Z', '#FFE08A')) +
+    `<circle cx="690" cy="830" r="170" fill="#FFE98A" opacity=".16"/><circle cx="690" cy="830" r="95" fill="#FFE98A" opacity=".18"/>` +
+    sparkle(150, 300, .5) + sparkle(330, 330, .4) +
+    pencil(C(160, 470, 50, '#fff') + P('M160,470 L160,438 M160,470 L184,478')) + T(160, 545, 'AM 3:00', 32, { fill: '#fff' }) +
+    senior({ x: 470, y: 640, s: 1.35, eyes: 'tired', m: 'sad', pose: 'baby' }) +
+    baby(430, 920, 1.05) +
+    smallPhone(690, 830, 1, '', 12) + pencil(P('M740,740 L770,710 M760,790 L800,780 M700,720 L705,680')) +
+    bubble(580, 600, 260, 80, 700, 760, '띠링♪ 새 메시지 12', 30, { fill: ACC_L }) +
+    think(800, 230, 200, 120, 600, 470, ['미안한데…', '나도 기억이', '가물가물해…'], 46), NIGHT) +
+  T(540, 1145, '남은 사람도, 떠난 사람도', 60) +
+  hilite(300, 1200, 480, 80) + T(540, 1240, '힘든 인수인계.', 64) +
+  footer(6));
+
+/* 7. 깨달음 */
+slides.push(() =>
+  pencil(R(60, 50, 960, 820, 14, '#B9C3CF') + R(80, 70, 920, 780, 6, '#fff') + P('M250,860 L220,960 M830,860 L860,960') + R(90, 80, 900, 760, 4, 'none', 'stroke-dasharray="2 14"')) +
+  T(540, 140, '인수인계서에…', 54) +
+  T(130, 240, '있던 것 ✅', 52, { anchor: 'start' }) +
+  T(170, 315, '• 무엇을 하는지', 46, { anchor: 'start', weight: 400 }) +
+  T(130, 420, '없던 것 ❌', 52, { anchor: 'start' }) +
+  T(170, 500, '• 왜 이렇게 하는지', 46, { anchor: 'start', weight: 400 }) +
+  T(170, 570, '• 언제 달라지는지 (12월!!)', 46, { anchor: 'start', weight: 400 }) +
+  T(170, 640, '• 어디서 사고 나는지', 46, { anchor: 'start', weight: 400 }) +
+  T(170, 710, '• 누구한테 물어야 하는지', 46, { anchor: 'start', weight: 400 }) +
+  pencil(`<path d="M120,385 C300,370 760,380 960,395 L955,740 C700,760 300,755 120,745Z" fill="none" stroke="${ACC}" stroke-width="6" stroke-dasharray="1 0"/>`) +
+  junior({ x: 320, y: 1050, s: 1.15, eyes: 'shine', m: 'o', pose: 'point' }) +
+  marks(160, 930, -50) + sparkle(430, 920, .7) +
+  bubble(540, 900, 480, 250, 460, 1000, ['이런 건…', '선배 머릿속에만', '있었잖아?!'], 52) +
+  footer(7));
+
+/* 8. 전임자봇 등장 */
+slides.push(() =>
+  T(540, 90, '그래서 만들었어요.', 54) +
+  hilite(300, 150, 520, 110, ACC_L) + T(560, 205, '전임자봇', 104) + mascot(250, 215, .62) + sparkle(860, 170, .6) +
+  pencil(R(60, 300, 960, 700, 20, '#fff')) +
+  T(540, 345, '― 떠나기 전, AI 인터뷰 ―', 34, { weight: 400, fill: GREY }) +
+  senior({ x: 140, y: 470, s: .34, eyes: 'lid', m: 'cat', noBody: true }) +
+  bubble(210, 400, 400, 140, 200, 470, ['12월엔 좀', '조심해야 해요.'], 44) +
+  mascot(935, 660, .48) +
+  bubble(330, 570, 520, 210, 880, 660, ['어떤 상황에서', '조심해야 하나요?', '며칠 정도 빨라지나요?'], 42, { fill: ACC_L }) +
+  senior({ x: 140, y: 880, s: .34, eyes: 'wide', m: 'o', noBody: true }) + sweat(196, 820, .5) +
+  bubble(210, 820, 640, 150, 200, 880, ['아! 12월은 18일 마감이고,', '11월 말에 공지해요.'], 42) +
+  hilite(180, 1060, 720, 100) + T(540, 1110, '대충 답하면 👉 꼬리 질문!', 64) +
+  T(540, 1215, ['막연한 답 · 숫자 없는 답 · 사람 이름이 나오면', 'AI가 한 번 더 물어봐요'], 36, { weight: 400 }) +
+  footer(8));
+
+/* 9. 후임자가 받은 것 */
+slides.push(() =>
+  T(540, 80, '그리고 후임자가 받은 것', 54) +
+  paper(55, 140, 470, 620, -2,
+    T(290, 200, '📄 인수인계서', 46) + T(290, 255, '출장비 정산', 36, { weight: 400 }) +
+    `<line x1="100" y1="285" x2="480" y2="285" stroke="${INK}" stroke-width="3"/>` +
+    hilite(85, 305, 410, 60, '#FFE9C9') + T(290, 336, '⚠ 가장 주의할 것 TOP 3', 38) +
+    T(100, 420, '1. 12월 마감은 18일!', 36, { anchor: 'start', maxw: 400 }) +
+    T(100, 485, '2. 영수증은 원본 스캔', 36, { anchor: 'start', maxw: 400 }) +
+    T(100, 550, '3. 2주 지나면 메신저로', 36, { anchor: 'start', maxw: 400 }) + T(130, 595, '한 번 알려 주기', 36, { anchor: 'start' }) +
+    T(290, 690, ['모든 문장에', '근거 질문 번호가 붙어요'], 28, { weight: 400, fill: GREY })) +
+  phoneFrame(560, 130, 460, 640) +
+  bubble(720, 220, 270, 100, null, null, ['12월 출장비 마감', '언제예요?'], 30, { fill: MSG }) +
+  mascot(625, 380, .3) +
+  bubble(665, 340, 320, 110, null, null, ['12월 18일이에요.', '(근거: T-3번 답변)'], 30) +
+  bubble(720, 470, 270, 100, null, null, ['선배 비밀번호', '뭐예요?'], 30, { fill: MSG }) +
+  mascot(625, 610, .3) +
+  bubble(665, 580, 320, 90, null, null, '그건 답하지 않아요 🔒', 30) +
+  panel(50, 800, 980, 490,
+    senior({ x: 300, y: 1010, s: 1.05, eyes: 'closed', m: 'cat', pose: 'cradle', bl: true }) +
+    baby(270, 1220, .85) + T(470, 880, 'Zzz…', 56, { rot: -10 }) +
+    pencil(R(560, 1190, 460, 20, 4, WOOD)) + smallPhone(820, 1150, .7, '', 80) +
+    bubble(600, 990, 340, 90, 800, 1120, '새 메시지 0', 38, { fill: '#fff' }) +
+    T(800, 900, ['선배의 휴직도', '평화로워졌다 😴'], 46), SKY) +
+  footer(9));
+
+/* 10. 마무리 */
+slides.push(() =>
+  T(540, 120, ['떠나는 사람의 머릿속을', '남기는 AI 인수인계'], 60) +
+  hilite(330, 270, 460, 110, ACC_L) + T(560, 325, '전임자봇', 104) + mascot(270, 330, .62) +
+  junior({ x: 300, y: 610, s: 1.05, eyes: 'happy', m: 'open', pose: 'cheer', bl: true }) +
+  senior({ x: 780, y: 610, s: 1.05, eyes: 'happy', m: 'smile', pose: 'wave', bl: true, flip: true }) +
+  mascot(540, 820, .75, { arms: true }) + sparkle(540, 660, .7) + heart(430, 470, .9) + heart(660, 480, .7) +
+  pencil(R(70, 930, 940, 220, 24, '#fff')) +
+  T(540, 990, '🔗 체험 링크 곧 공개!', 50) +
+  T(540, 1055, '먼저 GitHub ⭐ 눌러 주세요', 44, { weight: 400 }) +
+  T(540, 1110, 'github.com/yerimlee12-jpg/HUAI', 36, { weight: 700, fill: ACC }) +
+  T(540, 1225, ['여러분이 겪은 최악의 인수인계 썰은?', '댓글로 알려 주세요 👇'], 44) +
+  footer(10));
+
+/* ───────── 그리기 ───────── */
+const DEFS = `<defs>
+  <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="w"/>
+    <feDisplacementMap in="SourceGraphic" in2="w" scale="4.5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+  </filter>
+  <pattern id="hatch" patternUnits="userSpaceOnUse" width="8" height="8" patternTransform="rotate(18)">
+    <line x1="2" y1="0" x2="2" y2="8" stroke="${INK}" stroke-width="4.2"/></pattern>
+  <pattern id="hatchDense" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(35)">
+    <rect width="7" height="7" fill="#fff"/><line x1="2" y1="0" x2="2" y2="7" stroke="${INK}" stroke-width="3.4"/></pattern>
+  <pattern id="hatchLight" patternUnits="userSpaceOnUse" width="16" height="16" patternTransform="rotate(40)">
+    <rect width="16" height="16" fill="#f1eee6"/><line x1="2" y1="0" x2="2" y2="16" stroke="#d6d1c4" stroke-width="2"/></pattern>
+</defs>`;
+
+const params = new URLSearchParams(location.search);
+const only = +params.get('s');
+const root = document.getElementById('root');
+if (only) document.body.classList.add('single');
+slides.forEach((fn, i) => {
+  if (only && only !== i + 1) return;
+  root.insertAdjacentHTML('beforeend',
+    `<svg class="slide" id="slide${i + 1}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" width="1080" height="1350">${DEFS}${fn()}</svg>`);
+});
+/* 말풍선 글자가 넘치면 자동으로 줄이기 */
+function fit() {
+  document.querySelectorAll('text[data-maxw]').forEach(t => {
+    const max = +t.dataset.maxw, w = t.getBBox().width;
+    if (w > max) t.setAttribute('font-size', (+t.getAttribute('font-size') * max / w).toFixed(1));
+  });
+  document.body.dataset.ready = '1';
+}
+document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
