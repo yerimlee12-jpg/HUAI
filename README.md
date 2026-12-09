@@ -19,7 +19,6 @@ AI가 전임자를 **인터뷰**해서 문서에 안 남는 노하우를 끌어�
 <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/Streamlit-app-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit">
 <img src="https://img.shields.io/badge/tests-24%20passed-2EA44F?style=for-the-badge" alt="tests 24 passed">
-<a href="https://github.com/yerimlee12-jpg/HUAI/stargazers"><img src="https://img.shields.io/github/stars/yerimlee12-jpg/HUAI?style=for-the-badge&logo=github&color=E8772E" alt="GitHub stars"></a>
 
 </div>
 
@@ -137,7 +136,7 @@ AI와 협업한 과정은 [AI 활용 기록](AI활용기록.md)에, 홍보 활�
 
 | 이름 | GitHub | 역할 |
 |---|---|---|
-| 이예림 | @yerimlee12-jpg | 개발 보조 및 홍보 보조 |
+| 이예림 | @yerimlee12-jpg | 개발 보조 및 홍보 담당 |
 | 한유진 | @yj267 | 개발 담당 및 홍보 보조 |
 | 박주은 | @zzoooon | 개발 담당 및 홍보 보조 |
 
