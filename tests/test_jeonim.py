@@ -256,3 +256,23 @@ def test_follow_up_exception_only_when_no_action():
     # '예외가 있다'고만 하면 대처 방법을 묻고, 대처까지 말하면 묻지 않아요
     assert follow_up_reason("R-1", "영수증이 없는 예외 상황이 가끔 생기는데 그럴 땐 좀 곤란해요") == "exception"
     assert follow_up_reason("R-1", "영수증이 없으면 사유서를 받아서 팀장 결재 후 첨부하면 돼요. 작년에 두 번 있었어요.") is None
+
+# ---------- AI 응답 형식이 조금 달라도 JSON을 읽어요 (12/11 JSONDecodeError 수정) ----------
+def test_parse_tolerates_extra_text_and_unclosed_fence():
+    from src.jeonim.handover import _parse
+    body = '{"overview": [{"text": "출장비 정산", "src": ["G0-1"]}]}'
+    assert _parse(body + "\n\n위와 같이 정리했어요.")["overview"]          # JSON 뒤에 설명
+    assert _parse("정리 결과예요.\n" + body)["overview"]                    # JSON 앞에 설명
+    assert _parse("```json\n" + body)["overview"]                          # 닫는 ``` 없음
+    assert _parse("```json\n" + body + "\n```\n참고하세요.")["overview"]   # 코드 블록 + 뒤 설명
+
+
+def test_truncated_ai_answer_falls_back_with_clear_note():
+    _, tasks = demo_tasks()
+
+    def cut(prompt):
+        raise ValueError("Claude response was cut off at max_tokens")
+
+    doc = build_ai(tasks[0], cut)
+    assert doc["mode"] == "basic" and "잘렸어요" in doc["note"]
+
