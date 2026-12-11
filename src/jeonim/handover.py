@@ -8,10 +8,13 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Callable
 
 from .interview import TaskInterview
+
+logger = logging.getLogger(__name__)
 
 # 인수인계서 항목 ← 질문 ID 앞부분
 SECTIONS = [
@@ -36,6 +39,9 @@ PROMPT = """너는 공공기관 인수인계서를 정리하는 도우미야.
 4. 사람 이름, 연락처는 쓰지 마.
 5. traps(함정 지도)는 실제 상황이 있는 것만 넣고, 각 항목을 situation(상황) / risk(무슨 일이 생기나) / action(이렇게 하세요)로 나눠.
 6. top3는 이 업무에서 후임자가 가장 주의할 것 최대 3개.
+7. 모든 섹션과 top3는 배열로 반환하고, 해당 내용이 없으면 []로 써. null은 쓰지 마.
+8. src는 실제 근거 질문 ID 문자열의 배열로 써. 근거가 없는 항목은 넣지 마.
+9. text, situation, risk, action은 문자열로 써. risk나 action에 근거가 없으면 빈 문자열로 써.
 
 JSON으로만 답해. 형식:
 {{"overview": [{{"text": "...", "src": ["G0-1"]}}],
@@ -95,32 +101,74 @@ def _records(task: TaskInterview) -> str:
 
 
 def _parse(raw: str) -> dict:
+    if not isinstance(raw, str) or not raw.strip():
+        raise ValueError("AI response must be non-empty text")
     m = re.search(r"```(?:json)?\s*(.*?)```", raw, re.S)
-    raw = m.group(1) if m else raw
-    return json.loads(raw[raw.find("{"):])
+    raw = (m.group(1) if m else raw).strip()
+    try:
+        doc = json.loads(raw)
+    except json.JSONDecodeError:
+        # JSON 앞에 안내 문장이 붙은 응답도 기존처럼 허용해요.
+        start = raw.find("{")
+        if start <= 0:
+            raise
+        doc = json.loads(raw[start:])
+    if not isinstance(doc, dict):
+        raise ValueError("AI response must be a JSON object")
+    return doc
+
+
+def _text(value: object) -> str:
+    """문자열만 문서에 넣어요. null이나 객체를 임의의 문장으로 바꾸지 않아요."""
+    return value.strip() if isinstance(value, str) else ""
+
+
+def _sources(value: object, valid_ids: set[str]) -> list[str]:
+    """근거 ID 한 개는 목록으로 정리하고, 실제 답변에 있는 문자열 ID만 남겨요."""
+    if isinstance(value, str):
+        value = [value]
+    if not isinstance(value, list):
+        return []
+    out = []
+    for item in value:
+        # dict/list는 집합에서 검사하면 TypeError가 나므로 자료형부터 확인해요.
+        if isinstance(item, str):
+            qid = item.strip()
+            if qid in valid_ids and qid not in out:
+                out.append(qid)
+    return out
 
 
 def verify(doc: dict, valid_ids: set[str]) -> tuple[dict, int]:
-    """근거 ID가 실제 답변에 없는 항목은 버려요. (남은 문서, 버린 개수)"""
+    """형식이 잘못됐거나 근거 ID가 실제 답변에 없는 항목은 버려요."""
+    if not isinstance(doc, dict):
+        raise ValueError("AI document must be an object")
     dropped = 0
     out = {}
-    for key in [k for k, _, _ in SECTIONS if k != "traps"] + ["top3"]:
+    for key in [k for k, _, _ in SECTIONS] + ["top3"]:
         keep = []
-        for x in doc.get(key, []) or []:
-            src = [s for s in x.get("src", []) if s in valid_ids]
-            if src and x.get("text"):
-                keep.append({"text": x["text"], "src": src})
-            else:
-                dropped += 1
         out[key] = keep
-    traps = []
-    for x in doc.get("traps", []) or []:
-        src = [s for s in x.get("src", []) if s in valid_ids]
-        if src and x.get("situation"):
-            traps.append({k: x.get(k, "") for k in ("situation", "risk", "action")} | {"src": src})
-        else:
+        items = doc.get(key)
+        if items is None:
+            continue
+        if not isinstance(items, list):
             dropped += 1
-    out["traps"] = traps
+            continue
+        for x in items:
+            if not isinstance(x, dict):
+                dropped += 1
+                continue
+            src = _sources(x.get("src"), valid_ids)
+            field = "situation" if key == "traps" else "text"
+            text = _text(x.get(field))
+            if not src or not text:
+                dropped += 1
+                continue
+            if key == "traps":
+                keep.append({"situation": text, "risk": _text(x.get("risk")),
+                             "action": _text(x.get("action")), "src": src})
+            else:
+                keep.append({"text": text, "src": src})
     return out, dropped
 
 
@@ -129,11 +177,25 @@ def build_ai(task: TaskInterview, llm: Callable[[str], str]) -> dict:
     valid = set(answered(task))
     if not valid:
         return build_basic(task)
+    stage = "llm"
     try:
-        doc, dropped = verify(_parse(llm(PROMPT.format(task=task.name, records=_records(task)))), valid)
+        raw = llm(PROMPT.format(task=task.name, records=_records(task)))
+        stage = "parse"
+        parsed = _parse(raw)
+        stage = "verify"
+        doc, dropped = verify(parsed, valid)
     except Exception as e:
+        # 응답 원문이나 인터뷰 내용은 붙이지 않고, 오류 발생 위치를 서버 로그에 남겨요.
+        logger.exception("AI handover failed at %s; using basic document", stage)
         basic = build_basic(task)
         basic["note"] = f"AI 정리에 실패해서 기본 방식으로 만들었어요. ({type(e).__name__})"
+        return basic
+    if not any(doc.values()):
+        # 근거를 확인할 수 있는 항목이 없으면 빈 AI 문서 대신 원래 답변을 남겨요.
+        logger.warning("AI handover response had no supported entries; using basic document")
+        basic = build_basic(task)
+        basic["note"] = "AI가 정리한 내용에서 확인 가능한 근거를 찾지 못해 기본 방식으로 만들었어요."
+        basic["dropped"] = dropped
         return basic
     doc["unknown"] = unknowns(task)
     doc["mode"] = "ai"
