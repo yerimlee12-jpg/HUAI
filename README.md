@@ -15,6 +15,16 @@ AI가 전임자를 **인터뷰**해서 문서에 안 남는 노하우를 끌어�
 
 <br><br>
 
+<img src="홍보/인트로/전임자봇_로고_README.png" width="520" alt="전임자봇 로고: 인수인계서를 품고 대신 답해 주는 여행가방 로봇">
+
+<br><br>
+
+<a href="홍보/인트로/전임자봇_인트로.mp4"><img src="홍보/인트로/전임자봇_인트로.gif" width="300" alt="전임자봇 소개 영상"></a>
+
+<sub>🎬 영상을 누르면 고화질로 볼 수 있어요.</sub>
+
+<br><br>
+
 <img src="https://img.shields.io/badge/license-MIT-1E3A34?style=for-the-badge" alt="MIT License">
 <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/Streamlit-app-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit">
