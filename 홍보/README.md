@@ -12,7 +12,7 @@
 
 | 자료 | 위치 |
 |---|---|
-| 체험 링크 | https://imzabot.streamlit.app |
+| 체험 링크 | https://jeonimzabot.streamlit.app |
 | 앱 화면 캡처 3종 | `O_01_interview.png`, `O_02_handover.png`, `O_03_bot.png` |
 | 인스타툰 1탄 「인수인계서 한 장 받고 망한 썰」 (10컷) | [인스타툰_1탄](인스타툰_1탄) |
 
