@@ -32,7 +32,8 @@ def get_llm():
         client = anthropic.Anthropic()
 
         def call(prompt: str) -> str:
-            msg = client.messages.create(model=model, max_tokens=4000, temperature=0,
+            # 최신 Anthropic SDK는 temperature 인자를 받지 않아요.
+            msg = client.messages.create(model=model, max_tokens=4000,
                                          messages=[{"role": "user", "content": prompt}])
             return msg.content[0].text
 
