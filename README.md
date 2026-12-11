@@ -15,7 +15,7 @@ AI가 전임자를 **인터뷰**해서 문서에 안 남는 노하우를 끌어�
 
 ### 👉 [바로 체험하기 (설치 없음)](https://jeonimzabot.streamlit.app) 👈
 
-<sub>왼쪽 <b>🧪 가상 예시 불러오기</b>를 누르면 입력 없이 30초 만에 전체 기능을 볼 수 있어요.</sub>
+<sub>첫 화면에서 <b>그냥 구경할래요</b>를 누르면 입력 없이 30초 만에 전체 기능을 볼 수 있어요.</sub>
 
 <br><br>
 
@@ -50,10 +50,10 @@ AI가 전임자를 **인터뷰**해서 문서에 안 남는 노하우를 끌어�
 
 ## 🖼 화면 미리보기
 
-| ① AI 인터뷰 | ② 인수인계서 | ③ 전임자봇 |
+| ① 처음 화면 | ② 물어보기 (전임자봇) | ③ 인수인계서 |
 | :---: | :---: | :---: |
-| <img src="홍보/O_01_interview.png" width="300" alt="인터뷰 화면"> | <img src="홍보/O_02_handover.png" width="300" alt="인수인계서 화면"> | <img src="홍보/O_03_bot.png" width="300" alt="전임자봇 화면"> |
-| 답이 막연하면 **꼬리 질문**으로 더 물어요 | Word·마크다운으로 바로 내려받기 | 기록에 없으면 **지어내지 않아요** |
+| <img src="홍보/O_new_01_start.png" width="300" alt="처음 화면"> | <img src="홍보/O_new_03_ask.png" width="300" alt="물어보기 화면"> | <img src="홍보/O_new_04_handover.png" width="300" alt="인수인계서 화면"> |
+| 떠나는 사람·새로 온 사람·구경하는 사람으로 **목적에 맞게 시작** | 기록을 근거로 답하고 **근거 번호**를 보여 줘요 | Word·마크다운으로 바로 내려받기 |
 
 ---
 
@@ -101,7 +101,8 @@ Python 3.10 이상이 필요해요.
 
 ```bash
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run app_character.py   # 캐릭터 화면 (체험 사이트와 같은 화면)
+streamlit run app.py             # 기본 화면 (기능별 탭)
 ```
 
 - AI 연결, 테스트, 정확도 측정: [시스템 실행 방법](산출물/전임자봇/시스템_실행_방법.md)
@@ -136,8 +137,8 @@ streamlit run app.py
 | 12/3 | MVP 개발 | 화면 4개, 근거 검증, 테스트 21개, 정확도 측정 도구 |
 | 12/7 | 규칙 보강 · 검수 | 꼬리 질문 8종으로 확대, 개인정보 가리기 강화, 최종 코드 검수 |
 | 12/8 | 공개 체험판 준비 | 공개 모드(방문자별 기록 분리, AI 호출 제한), 라이선스, 홍보 페이지 |
-| 12/9 | 배포 · 홍보 시작 | [imzabot.streamlit.app](https://imzabot.streamlit.app) 배포(AI 연결), [인스타툰 1탄](홍보/인스타툰_1탄) |
-| 12/11 | UI 개선 · 홍보 | UI 업데이트, 인트로 제작, UI 업데이트 피드 제작 |
+| 12/9 | [배포 · 홍보 시작](회의록/2026-12-09.md) | 첫 공개 체험판 배포(AI 연결), [인스타툰 1탄](홍보/인스타툰_1탄) 릴스 게시 |
+| 12/11 | [UI 개선 · 홍보](회의록/2026-12-11.md) | 캐릭터 화면(`app_character.py`)으로 UI 전면 개편, [jeonimzabot.streamlit.app](https://jeonimzabot.streamlit.app) 재배포, 인트로 영상·UI 업데이트 피드 제작 |
 
 AI와 협업한 과정은 [AI 활용 기록](AI활용기록.md)에, 홍보 활동은 [홍보 기록](홍보/README.md)에 남겨 두었어요.
 
@@ -156,7 +157,8 @@ AI와 협업한 과정은 [AI 활용 기록](AI활용기록.md)에, 홍보 활�
 
 ```text
 HUAI/
-├── app.py                       ← 앱 화면 (Streamlit)
+├── app_character.py             ← 캐릭터 화면 (체험 사이트)
+├── app.py                       ← 기본 화면 (기능별 탭)
 ├── eval_bot.py                  ← 전임자봇 정확도 측정
 ├── requirements.txt
 ├── LICENSE                      ← MIT 라이선스
