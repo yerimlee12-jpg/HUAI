@@ -35,7 +35,14 @@ def get_llm():
             # 최신 Anthropic SDK는 temperature 인자를 받지 않아요.
             msg = client.messages.create(model=model, max_tokens=4000,
                                          messages=[{"role": "user", "content": prompt}])
-            return msg.content[0].text
+          
+            # thinking 블록이 먼저 올 수 있으므로 답변 텍스트만 모아요.
+            text = "".join(block.text for block in msg.content if block.type == "text")
+            if not text.strip():
+                raise ValueError(
+                    f"Claude response contained no text answer (stop_reason={msg.stop_reason})"
+                )
+            return text
 
     elif provider == "openai":
         from openai import OpenAI
