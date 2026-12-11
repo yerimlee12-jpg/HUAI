@@ -42,6 +42,8 @@ PROMPT = """너는 공공기관 인수인계서를 정리하는 도우미야.
 7. 모든 섹션과 top3는 배열로 반환하고, 해당 내용이 없으면 []로 써. null은 쓰지 마.
 8. src는 실제 근거 질문 ID 문자열의 배열로 써. 근거가 없는 항목은 넣지 마.
 9. text, situation, risk, action은 문자열로 써. risk나 action에 근거가 없으면 빈 문자열로 써.
+10. 각 text, situation, risk, action은 1~2문장으로 짧게 써. 답이 길어지면 중간에 잘려요.
+11. JSON 앞뒤에 설명 문장이나 ``` 표시를 붙이지 마.
 
 JSON으로만 답해. 형식:
 {{"overview": [{{"text": "...", "src": ["G0-1"]}}],
@@ -99,24 +101,24 @@ def build_basic(task: TaskInterview) -> dict:
 def _records(task: TaskInterview) -> str:
     return "\n".join(f"[{i.id}] Q: {i.q}\nA: {i.a}" for i in task.items if i.has_content)
 
-
 def _parse(raw: str) -> dict:
+    """AI 응답에서 JSON 객체 하나를 꺼내요.
+
+    - ```json 코드 블록이 있으면 그 안만 봐요. (닫는 ```가 없어도 괜찮아요)
+    - JSON 앞에 안내 문장이 붙거나, 뒤에 설명이 더 붙어도 첫 번째 JSON 객체만 읽어요.
+    """
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError("AI response must be non-empty text")
     m = re.search(r"```(?:json)?\s*(.*?)```", raw, re.S)
-    raw = (m.group(1) if m else raw).strip()
-    try:
-        doc = json.loads(raw)
-    except json.JSONDecodeError:
-        # JSON 앞에 안내 문장이 붙은 응답도 기존처럼 허용해요.
-        start = raw.find("{")
-        if start <= 0:
-            raise
-        doc = json.loads(raw[start:])
+    text = (m.group(1) if m else raw).strip()
+    start = text.find("{")
+    if start < 0:
+        raise ValueError("AI response has no JSON object")
+    # raw_decode는 JSON이 끝난 뒤의 글자는 무시해요. (json.loads는 'Extra data' 오류)
+    doc, _ = json.JSONDecoder().raw_decode(text[start:])
     if not isinstance(doc, dict):
         raise ValueError("AI response must be a JSON object")
     return doc
-
 
 def _text(value: object) -> str:
     """문자열만 문서에 넣어요. null이나 객체를 임의의 문장으로 바꾸지 않아요."""
@@ -188,7 +190,9 @@ def build_ai(task: TaskInterview, llm: Callable[[str], str]) -> dict:
         # 응답 원문이나 인터뷰 내용은 붙이지 않고, 오류 발생 위치를 서버 로그에 남겨요.
         logger.exception("AI handover failed at %s; using basic document", stage)
         basic = build_basic(task)
-        basic["note"] = f"AI 정리에 실패해서 기본 방식으로 만들었어요. ({type(e).__name__})"
+        reason = "AI 답이 너무 길어 중간에 잘렸어요" if "max_tokens" in str(e) else type(e).__name__
+        basic["note"] = f"AI 정리에 실패해서 기본 방식으로 만들었어요. ({reason})"
+
         return basic
     if not any(doc.values()):
         # 근거를 확인할 수 있는 항목이 없으면 빈 AI 문서 대신 원래 답변을 남겨요.
