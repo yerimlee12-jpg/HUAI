@@ -28,7 +28,7 @@ AI가 전임자를 **인터뷰**해서 문서에 안 남는 노하우를 끌어�
 <img src="https://img.shields.io/badge/license-MIT-1E3A34?style=for-the-badge" alt="MIT License">
 <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/Streamlit-app-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit">
-<img src="https://img.shields.io/badge/tests-24%20passed-2EA44F?style=for-the-badge" alt="tests 24 passed">
+<img src="https://img.shields.io/badge/tests-26%20passed-2EA44F?style=for-the-badge" alt="tests 26 passed">
 
 </div>
 
@@ -81,7 +81,7 @@ AI가 그럴듯하게 지어낸 인수인계는 없는 것보다 위험해요. �
 | 측정 | 결과 |
 |---|---|
 | 전임자봇 정확도 (AI 없이, 후임자 질문 15개) | 10/15 (67%) |
-| 자동 테스트 (회의록 규칙 확인) | 24개 통과 |
+| 자동 테스트 (회의록 규칙 확인) | 26개 통과 |
 
 ---
 
@@ -138,8 +138,8 @@ streamlit run app.py             # 기본 화면 (기능별 탭)
 | 12/7 | 규칙 보강 · 검수 | 꼬리 질문 8종으로 확대, 개인정보 가리기 강화, 최종 코드 검수 |
 | 12/8 | 공개 체험판 준비 | 공개 모드(방문자별 기록 분리, AI 호출 제한), 라이선스, 홍보 페이지 |
 | 12/9 | [배포 · 홍보 시작](회의록/2026-12-09.md) | 첫 공개 체험판 배포(AI 연결), [인스타툰 1탄](홍보/인스타툰_1탄) 릴스 게시 |
-| 12/11_1 | [UI 개선 · 홍보](회의록/2026-12-11.md) | 캐릭터 화면(`app_character.py`)으로 UI 전면 개편, [jeonimzabot.streamlit.app](https://jeonimzabot.streamlit.app) 재배포, 인트로 영상·UI 업데이트 피드 제작 |
-| 12/11_2 | [배포용 AI 정리 오류 수정·검수](./회의록/2026-12-11_2.md) | 인수인계서 AI 정리 과정에서 발생한 TypeError 오류 원인 분석 및 수정. Claude API 호출·응답 처리·응답 형식 검증 로직을 보완하고, 예시 데이터와 사용자 직접 입력 데이터로 배포 환경 재검수 |
+| 12/11 ① | [UI 개선 · 홍보](회의록/2026-12-11_1.md) | 캐릭터 화면(`app_character.py`)으로 UI 전면 개편, [jeonimzabot.streamlit.app](https://jeonimzabot.streamlit.app) 재배포, 인트로 영상·UI 업데이트 피드 제작 |
+| 12/11 ② | [배포용 AI 정리 오류 수정·검수](./회의록/2026-12-11_2.md) | 인수인계서 AI 정리 과정에서 발생한 TypeError 오류 원인 분석 및 수정. Claude API 호출·응답 처리·응답 형식 검증 로직을 보완하고, 예시 데이터와 사용자 직접 입력 데이터로 배포 환경 재검수 |
 | 12/14 | [홍보 채널 확대](./회의록/2026-12-14.md) | 인스타그램 중심 홍보의 한계를 보완하기 위해 대학생 커뮤니티 에브리타임과 직장인 커뮤니티 블라인드로 홍보 채널 확대 결정. 각 커뮤니티에 게시할 홍보 콘텐츠 준비 추진 |
 
 AI와 협업한 과정은 [AI 활용 기록](AI활용기록.md)에, 홍보 활동은 [홍보 기록](홍보/README.md)에 남겨 두었어요.
@@ -209,34 +209,4 @@ HUAI/
 | `refactor` | 동작은 그대로, 코드 정리 | `refactor: 개인정보 정규식 분리` |
 | `chore` | 설정·환경 | `chore: 배포용 설정 예시 추가` |
 
-범위를 붙이고 싶으면 `docs(readme): …`, `docs(promotion): …`처럼 괄호에 적어요.
-</details>
-
----
-
----
-
-## Acknowledgments
-
-이 프로젝트는 2026학년도 2학기 한양대학교 산업융합학부
-「인간-인공지능협업제품서비스설계」 수업(담당 교수 정철현 (inbass@hanyang.ac.kr))의
-팀 프로젝트 결과물입니다.
-
-### 저작자
-
-| 이름 | 소속 학과 | 이메일 |
-| --- | --- | --- |
-| 한유진 | 산업융합학부 정보공학 | uujin1023@hanyang.ac.kr |
-| 박주은 | 산업융합학부 정보공학 | juile2933@hanyang.ac.kr |
-| 이예림 | 산업융합학부 정보공학 | yerim0321@hanyang.ac.kr |
-
-### 라이선스
-
-이 프로젝트는 [MIT License](./LICENSE)에 따라 배포됩니다.
-
-<div align="center">
-
-**도움이 됐다면 ⭐ Star를 눌러 주세요!**<br>
-<sub>MIT License · 가상 데이터만 사용하며 실제 회사 정보는 포함하지 않아요.</sub>
-
-</div>
+범위를 붙이고 싶으면 `docs(readme): …`,
