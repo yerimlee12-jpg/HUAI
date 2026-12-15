@@ -209,4 +209,34 @@ HUAI/
 | `refactor` | 동작은 그대로, 코드 정리 | `refactor: 개인정보 정규식 분리` |
 | `chore` | 설정·환경 | `chore: 배포용 설정 예시 추가` |
 
-범위를 붙이고 싶으면 `docs(readme): …`,
+범위를 붙이고 싶으면 `docs(readme): …`, `docs(promotion): …`처럼 괄호에 적어요.
+</details>
+
+---
+
+## Acknowledgments
+
+이 프로젝트는 2026학년도 2학기 한양대학교 산업융합학부
+「인간-인공지능협업제품서비스설계」 수업(담당 교수 정철현 (inbass@hanyang.ac.kr))의
+팀 프로젝트 결과물입니다.
+
+### 저작자
+
+| 이름 | 소속 학과 | 이메일 |
+| --- | --- | --- |
+| 한유진 | 산업융합학부 정보공학 | uujin1023@hanyang.ac.kr |
+| 박주은 | 산업융합학부 정보공학 | juile2933@hanyang.ac.kr |
+| 이예림 | 산업융합학부 정보공학 | yerim0321@hanyang.ac.kr |
+
+### 라이선스
+
+이 프로젝트는 [MIT License](./LICENSE)에 따라 배포됩니다.
+
+---
+
+<div align="center">
+
+**도움이 됐다면 ⭐ Star를 눌러 주세요!**<br>
+<sub>MIT License · 가상 데이터만 사용하며 실제 회사 정보는 포함하지 않아요.</sub>
+
+</div>
